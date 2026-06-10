@@ -51,7 +51,15 @@ def get_youtube():
                     "and save as credentials/client_secret.json"
                 )
             flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT_SECRET), SCOPES)
-            creds = flow.run_local_server(port=8080)
+            flow.redirect_uri = "http://localhost"
+            auth_url, _ = flow.authorization_url(prompt="consent", access_type="offline")
+            print(f"\nOpen this URL in your browser (sign in as makelifefair1@gmail.com):\n\n{auth_url}\n")
+            print("After authorizing, the browser will try to redirect to http://localhost")
+            print("It will fail (connection refused) — that's expected.")
+            print("Copy the 'code=...' value from the URL bar and paste it here.")
+            code = input("\nAuthorization code: ").strip()
+            flow.fetch_token(code=code)
+            creds = flow.credentials
         CREDS_DIR.mkdir(exist_ok=True)
         TOKEN_FILE.write_text(creds.to_json())
 
