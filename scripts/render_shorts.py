@@ -212,7 +212,7 @@ def render_short(day: int, line: str, output: Path) -> None:
         fcomplex = (
             # Animated bg
             f"{pulse_src};"
-            f"[0:v][pulse]blend=all_mode=add[bg];"
+            f"[0:v][pulse]blend=all_mode=addition[bg];"
             # Day number: fade in 0→1 over 0.65s
             f"[1:v]fade=t=in:st=0:d=0.65:alpha=1[day_f];"
             # Hook text: appear at 0.4s, fade in over 0.5s
