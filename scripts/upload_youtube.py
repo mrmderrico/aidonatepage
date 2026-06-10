@@ -24,9 +24,14 @@ CREDS_DIR = ROOT / "credentials"
 CLIENT_SECRET = CREDS_DIR / "client_secret.json"
 TOKEN_FILE = CREDS_DIR / "token.json"
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload",
+          "https://www.googleapis.com/auth/youtube"]
 PUBLISH_HOUR_UTC = 14   # 2 PM UTC — adjust to taste
-DESCRIPTION = "Yes, this is a donate page.\n\nRespect the hustle — Cash App below."
+DESCRIPTION = (
+    "Yes, this is a donate page.\n\n"
+    "Respect the hustle — Cash App below.\n\n"
+    "#Shorts #AIDonatePage #CashApp"
+)
 CATEGORY_ID = "22"      # People & Blogs
 
 
@@ -88,6 +93,22 @@ def next_publish_time(state: dict) -> datetime:
     return max(times) + timedelta(days=1)
 
 
+def delete_all_uploaded(youtube, state: dict) -> None:
+    """Delete every previously uploaded video from YouTube and clear state."""
+    uploaded = state.get("uploaded", {})
+    if not uploaded:
+        print("  Nothing to delete.")
+        return
+    for day_key, info in list(uploaded.items()):
+        vid_id = info["video_id"]
+        print(f"  deleting day {day_key} ({vid_id})...", end=" ")
+        try:
+            youtube.videos().delete(id=vid_id).execute()
+            print("deleted")
+        except Exception as e:
+            print(f"WARN: {e}")
+
+
 def upload_video(youtube, day: int, title: str, video_path: Path, publish_at: str) -> str:
     from googleapiclient.http import MediaFileUpload
 
@@ -129,11 +150,21 @@ def main():
     p = argparse.ArgumentParser(description="Upload AIDonatePage Shorts to YouTube")
     p.add_argument("--day", type=int, help="Upload only this day")
     p.add_argument("--dry-run", action="store_true", help="Show schedule, don't upload")
+    p.add_argument("--delete-and-reset", action="store_true",
+                   help="Delete all uploaded videos from YouTube and reset state for re-upload")
     args = p.parse_args()
 
     items = json.loads(DATA_FILE.read_text())
     state = load_state()
     uploaded = state.setdefault("uploaded", {})
+
+    if args.delete_and_reset:
+        youtube = get_youtube()
+        delete_all_uploaded(youtube, state)
+        state["uploaded"] = {}
+        save_state(state)
+        print("\nState reset. Run without --delete-and-reset to re-upload.")
+        return
 
     if not args.dry_run:
         youtube = get_youtube()
